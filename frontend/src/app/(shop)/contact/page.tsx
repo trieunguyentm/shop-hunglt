@@ -13,7 +13,7 @@ import { errorMessage } from '@/lib/utils';
 const EMPTY = { fullName: '', email: '', phone: '', subject: '', content: '' };
 
 const INFO = [
-  { icon: Mail, label: 'Email', value: <Email value="hello@maison.local" /> },
+  { icon: Mail, label: 'Email', value: <Email value="duong130126@gmail.com" /> },
   { icon: Phone, label: 'Hotline', value: '1900 0000' },
   { icon: MapPin, label: 'Địa chỉ', value: 'Hà Nội, Việt Nam' },
   { icon: Clock, label: 'Giờ làm việc', value: '8:00 – 21:00, T2 – CN' },

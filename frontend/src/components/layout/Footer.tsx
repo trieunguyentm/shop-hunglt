@@ -66,7 +66,7 @@ export function Footer() {
               Thời trang trẻ, tối giản và dễ phối — để mỗi ngày mặc đẹp mà không cần nghĩ nhiều.
             </p>
             <ul className="mt-6 space-y-2.5 text-sm text-white/70">
-              <li className="flex items-center gap-2.5"><Mail size={15} className="text-lime-400" /> <Email value="hello@maison.local" /></li>
+              <li className="flex items-center gap-2.5"><Mail size={15} className="text-lime-400" /> <Email value="duong130126@gmail.com" /></li>
               <li className="flex items-center gap-2.5"><Phone size={15} className="text-lime-400" /> 1900 0000</li>
               <li className="flex items-center gap-2.5"><MapPin size={15} className="text-lime-400" /> Hà Nội, Việt Nam</li>
             </ul>
