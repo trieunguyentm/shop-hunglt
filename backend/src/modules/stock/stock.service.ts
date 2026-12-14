@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/AppError';
+import { putStock } from '../product/inventory';
 import type { CreateReceiptInput, ListReceiptsQuery } from './stock.schema';
 
 function genReceiptCode(): string {
@@ -42,23 +43,15 @@ export async function createReceipt(createdById: string, input: CreateReceiptInp
         lineTotal,
       });
 
-      // Cộng tồn tổng + cập nhật giá nhập mới nhất
-      await tx.product.update({
-        where: { id: it.productId },
-        data: { stock: { increment: it.quantity }, costPrice: it.costPrice },
-      });
-      // Cộng tồn biến thể nếu có
-      if (it.size || it.color) {
-        const variant = await tx.productVariant.findFirst({
-          where: { productId: it.productId, size: it.size ?? '', color: it.color ?? '' },
-        });
-        if (variant) {
-          await tx.productVariant.update({
-            where: { id: variant.id },
-            data: { stock: { increment: it.quantity } },
-          });
-        }
-      }
+      // Cộng tồn theo biến thể (size mới thì tạo biến thể; tồn tổng tự đồng bộ)
+      await putStock(
+        tx,
+        { productId: it.productId, productName: product.name, size: it.size, color: it.color },
+        it.quantity,
+        { requireVariant: true },
+      );
+      // Cập nhật giá nhập mới nhất
+      await tx.product.update({ where: { id: it.productId }, data: { costPrice: it.costPrice } });
     }
 
     return tx.stockReceipt.create({

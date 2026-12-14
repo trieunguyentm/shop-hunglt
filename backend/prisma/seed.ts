@@ -147,7 +147,7 @@ async function main() {
         description: `${p.name} — chất liệu ${p.material}, thiết kế hiện đại, dễ phối đồ.`,
         salePrice: p.price,
         costPrice: p.cost,
-        stock: 100,
+        stock: sizes.length * colors.length * 10, // = tổng tồn các biến thể bên dưới
         material: p.material,
         status: ProductStatus.ACTIVE,
         categoryId: categories[p.cat].id,

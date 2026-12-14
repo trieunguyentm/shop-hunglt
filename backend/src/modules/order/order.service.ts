@@ -4,6 +4,7 @@ import { AppError } from '../../utils/AppError';
 import { env } from '../../config/env';
 import * as payos from '../../services/payos';
 import { assertPromotionUsable, computeDiscount } from '../promotion/promotion.service';
+import { putStock, takeStock } from '../product/inventory';
 import type { CreateOrderInput, ListOrdersQuery } from './order.schema';
 import { ORDER_STATUS_LABEL_VI, SHIPPING_FEE, canTransition, shouldRestock } from './order.rules';
 
@@ -57,30 +58,8 @@ export async function createOrder(
       const lineTotal = unitPrice * ci.quantity;
       subtotal += lineTotal;
 
-      // Kiểm tra & trừ tồn theo biến thể (nếu có) + tồn tổng của sản phẩm
-      if (ci.size || ci.color) {
-        const variant = await tx.productVariant.findFirst({
-          where: { productId: product.id, size: ci.size ?? '', color: ci.color ?? '' },
-        });
-        if (variant) {
-          if (variant.stock < ci.quantity) {
-            throw AppError.conflict(
-              `"${product.name}" (${ci.size}/${ci.color}) không đủ hàng (còn ${variant.stock})`,
-            );
-          }
-          await tx.productVariant.update({
-            where: { id: variant.id },
-            data: { stock: { decrement: ci.quantity } },
-          });
-        }
-      }
-      if (product.stock < ci.quantity) {
-        throw AppError.conflict(`"${product.name}" không đủ hàng (còn ${product.stock})`);
-      }
-      await tx.product.update({
-        where: { id: product.id },
-        data: { stock: { decrement: ci.quantity } },
-      });
+      // Trừ tồn theo biến thể (tồn tổng tự đồng bộ) — có khóa điều kiện chống bán vượt
+      await takeStock(tx, { productId: product.id, productName: product.name, size: ci.size, color: ci.color }, ci.quantity);
 
       itemsData.push({
         productId: product.id,
@@ -101,10 +80,12 @@ export async function createOrder(
       assertPromotionUsable(promo, subtotal);
       discount = computeDiscount(promo, subtotal);
       promotionId = promo.id;
-      await tx.promotion.update({
-        where: { id: promo.id },
+      // Trừ lượt có điều kiện: hai đơn cùng lúc không thể dùng quá số lượt còn lại
+      const used = await tx.promotion.updateMany({
+        where: { id: promo.id, quantityLeft: { gt: 0 } },
         data: { quantityLeft: { decrement: 1 } },
       });
+      if (used.count === 0) throw AppError.badRequest('Mã khuyến mãi đã hết lượt sử dụng');
     }
 
     const total = subtotal - discount + SHIPPING_FEE;
@@ -199,26 +180,18 @@ export async function listOrders(query: ListOrdersQuery) {
   return { items, meta: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } };
 }
 
-/** Hoàn tồn kho cho 1 đơn (khi hủy). */
+/** Hoàn tồn kho cho 1 đơn (khi hủy / trả hàng). */
 async function restock(tx: Prisma.TransactionClient, orderId: string) {
   const items = await tx.orderItem.findMany({ where: { orderId } });
   for (const it of items) {
-    await tx.product.update({
-      where: { id: it.productId },
-      data: { stock: { increment: it.quantity } },
-    });
-    if (it.size || it.color) {
-      const variant = await tx.productVariant.findFirst({
-        where: { productId: it.productId, size: it.size ?? '', color: it.color ?? '' },
-      });
-      if (variant) {
-        await tx.productVariant.update({
-          where: { id: variant.id },
-          data: { stock: { increment: it.quantity } },
-        });
-      }
-    }
+    await putStock(tx, { productId: it.productId, productName: it.productName, size: it.size, color: it.color }, it.quantity);
   }
+}
+
+/** Đơn bị hủy (chưa giao) → trả lại 1 lượt cho mã khuyến mãi đã dùng. */
+async function releasePromotion(tx: Prisma.TransactionClient, promotionId: string | null) {
+  if (!promotionId) return;
+  await tx.promotion.update({ where: { id: promotionId }, data: { quantityLeft: { increment: 1 } } });
 }
 
 /** Khách hủy đơn (chỉ khi còn PENDING). */
@@ -230,6 +203,7 @@ export async function cancelOrder(customerId: string, orderId: string) {
   }
   return prisma.$transaction(async (tx) => {
     await restock(tx, orderId);
+    await releasePromotion(tx, order.promotionId);
     return tx.order.update({
       where: { id: orderId },
       data: { status: 'CANCELLED' },
@@ -256,6 +230,9 @@ export async function updateStatus(orderId: string, status: OrderStatus) {
     // Hủy / trả hàng → hoàn tồn kho
     if (shouldRestock(status)) {
       await restock(tx, orderId);
+    }
+    if (status === 'CANCELLED') {
+      await releasePromotion(tx, order.promotionId);
     }
     // COD: giao thành công đồng nghĩa đã thu tiền → ghi nhận thanh toán
     if (status === 'DELIVERED') {
@@ -286,8 +263,10 @@ export async function markPaidByPayosCode(payosOrderCode: number, reference?: st
       where: { id: payment.id },
       data: { status: 'PAID', paidAt: new Date(), ...(reference ? { transactionId: reference } : {}) },
     }),
-    prisma.order.update({
-      where: { id: payment.orderId },
+    // Chỉ tự xác nhận đơn đang chờ. Đơn đã được xử lý tiếp thì giữ nguyên (không lùi trạng thái);
+    // đơn đã hủy (kho đã hoàn) thì không "hồi sinh" — tiền về sẽ được hoàn cho khách thủ công.
+    prisma.order.updateMany({
+      where: { id: payment.orderId, status: 'PENDING' },
       data: { status: 'CONFIRMED' },
     }),
   ]);

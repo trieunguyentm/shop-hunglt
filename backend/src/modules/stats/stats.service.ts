@@ -1,8 +1,5 @@
-import { OrderStatus } from '@prisma/client';
 import { prisma } from '../../config/prisma';
-
-// Đơn được tính doanh thu: đã xác nhận trở lên (loại PENDING/CANCELLED/RETURNED)
-const REVENUE_STATUSES: OrderStatus[] = ['CONFIRMED', 'PACKING', 'SHIPPING', 'DELIVERED'];
+import { REVENUE_STATUSES } from '../order/order.rules';
 
 function startOfToday(): Date {
   const d = new Date();

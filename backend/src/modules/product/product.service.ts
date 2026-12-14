@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
+import { syncProductStock } from './inventory';
 import { AppError } from '../../utils/AppError';
 import { uniqueSlug } from '../../utils/slugify';
 import type {
@@ -129,7 +130,12 @@ export async function updateProduct(id: string, input: UpdateProductInput) {
       }
     }
 
-    return tx.product.update({
+    // Tồn tổng chỉ được nhập tay khi sản phẩm KHÔNG chia biến thể;
+    // có biến thể thì luôn bằng tổng tồn các biến thể (syncProductStock bên dưới).
+    const variantCount = input.variants ? input.variants.length : await tx.productVariant.count({ where: { productId: id } });
+    const manualStock = variantCount === 0 && input.stock !== undefined ? { stock: input.stock } : {};
+
+    await tx.product.update({
       where: { id },
       data: {
         name: input.name,
@@ -140,14 +146,11 @@ export async function updateProduct(id: string, input: UpdateProductInput) {
         status: input.status,
         categoryId: input.categoryId,
         supplierId: input.supplierId === undefined ? undefined : input.supplierId || null,
-        ...(input.variants
-          ? { stock: totalStock(input.variants, input.stock) }
-          : input.stock !== undefined
-            ? { stock: input.stock }
-            : {}),
+        ...manualStock,
       },
-      include: { images: true, variants: true },
     });
+    await syncProductStock(tx, id);
+    return tx.product.findUniqueOrThrow({ where: { id }, include: { images: true, variants: true } });
   });
 }
 

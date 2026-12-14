@@ -17,6 +17,12 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   RETURNED: [],
 };
 
+/**
+ * Đơn được ghi nhận doanh thu / chi tiêu: đã xác nhận trở đi, chưa hủy, chưa trả.
+ * Dùng chung cho dashboard và chi tiêu của khách để các màn hình luôn khớp số.
+ */
+export const REVENUE_STATUSES: OrderStatus[] = ['CONFIRMED', 'PACKING', 'SHIPPING', 'DELIVERED'];
+
 export const ORDER_STATUS_LABEL_VI: Record<OrderStatus, string> = {
   PENDING: 'Chờ xác nhận',
   CONFIRMED: 'Đã xác nhận',

@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/AppError';
+import { REVENUE_STATUSES } from '../order/order.rules';
 import type { ListCustomersQuery, UpdateCustomerInput } from './customer.schema';
 
 /** UC6 — Danh sách khách hàng (tìm theo tên/SĐT/email). */
@@ -48,9 +49,9 @@ export async function getCustomer(id: string) {
   });
   if (!customer) throw AppError.notFound('Không tìm thấy khách hàng');
 
-  // Tổng chi tiêu (đơn không bị hủy)
+  // Tổng chi tiêu — cùng định nghĩa với doanh thu ở dashboard (đơn đã xác nhận, chưa hủy/trả)
   const spent = await prisma.order.aggregate({
-    where: { customerId: id, status: { notIn: ['CANCELLED', 'RETURNED'] } },
+    where: { customerId: id, status: { in: REVENUE_STATUSES } },
     _sum: { total: true },
   });
 
