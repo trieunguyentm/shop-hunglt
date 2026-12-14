@@ -1,0 +1,4 @@
+# Giữ đúng kiểu xuống dòng khi clone trên Windows (core.autocrlf)
+*.sh   text eol=lf
+*.ps1  text eol=crlf
+*.bat  text eol=crlf

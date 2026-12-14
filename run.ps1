@@ -1,5 +1,10 @@
-# ============================================================================
+﻿# ============================================================================
 #  MAISON — script chạy nhanh (Windows PowerShell)
+#  Cách chạy dễ nhất: bấm đúp run.bat (tự bỏ qua chặn ExecutionPolicy).
+#  Trong PowerShell, nếu báo "running scripts is disabled":
+#    powershell -ExecutionPolicy Bypass -File .\run.ps1
+#  (File lưu UTF-8 CÓ BOM — bắt buộc để Windows PowerShell 5.1 đọc đúng tiếng Việt.)
+#
 #    .\run.ps1            Dựng & chạy toàn bộ hệ thống bằng Docker
 #    .\run.ps1 down       Dừng (giữ dữ liệu)
 #    .\run.ps1 reset      Dừng + xóa toàn bộ dữ liệu
@@ -17,7 +22,11 @@ function Ok($msg) { Write-Host "v $msg" -ForegroundColor Green }
 
 function Need-Docker {
   if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Fail "Chưa cài Docker Desktop: https://www.docker.com/products/docker-desktop" }
-  docker info *> $null; if ($LASTEXITCODE -ne 0) { Fail "Docker chưa chạy. Hãy mở Docker Desktop rồi thử lại." }
+  # PS 5.1 + ErrorActionPreference=Stop biến stderr của lệnh ngoài thành exception → tạm hạ xuống Continue
+  $prev = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+  docker info *> $null; $code = $LASTEXITCODE
+  $ErrorActionPreference = $prev
+  if ($code -ne 0) { Fail "Docker chưa chạy. Hãy mở Docker Desktop rồi thử lại." }
 }
 
 function Rand-Hex { -join ((1..32) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) }) }
@@ -43,7 +52,7 @@ function Wait-Http($url, $name, $max = 240) {
   for ($i = 0; $i -lt $max; $i += 3) {
     try { Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 3 | Out-Null; Write-Host " sẵn sàng" -ForegroundColor Green; return } catch { Write-Host -NoNewline "."; Start-Sleep 3 }
   }
-  Write-Host ""; Write-Host "! $name chưa phản hồi — xem log: .\run.ps1 logs" -ForegroundColor Yellow
+  Write-Host ""; Write-Host "! $name chưa phản hồi — xem log: run.bat logs" -ForegroundColor Yellow
 }
 
 switch ($Command) {

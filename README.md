@@ -19,7 +19,9 @@ code/
 | Hệ điều hành | Lệnh (trong thư mục `code/`) |
 |---|---|
 | macOS / Linux | `./run.sh` |
-| Windows | bấm đúp `run.bat` (hoặc `.\run.ps1` trong PowerShell) |
+| Windows | bấm đúp `run.bat`, hoặc trong PowerShell: `.\run.bat` |
+
+> Windows chặn chạy file `.ps1` theo mặc định (lỗi *"running scripts is disabled on this system"*). `run.bat` đã tự bỏ qua chặn này; nếu muốn gọi trực tiếp: `powershell -ExecutionPolicy Bypass -File .\run.ps1`.
 
 Script sẽ: kiểm tra Docker & cổng → **tự tạo file cấu hình** `.env*` từ file mẫu (sinh `AUTH_SECRET` ngẫu nhiên, lấy secret client Keycloak từ realm) → build & khởi động 4 dịch vụ → chờ sẵn sàng → in địa chỉ truy cập. Lần đầu mất ~3–5 phút; migration + dữ liệu mẫu chạy tự động.
 
@@ -53,7 +55,7 @@ Mã giảm giá mẫu: **`WELCOME10`** (giảm 10% đơn từ 300.000đ).
 ./run.sh env        # chỉ tạo file cấu hình từ file mẫu
 ```
 
-**Cổng 3000 bị ứng dụng khác chiếm?** Chạy `APP_PORT=3001 ./run.sh` (Windows: `$env:APP_PORT=3001; .\run.ps1`). Realm đã khai báo sẵn redirect cho cả 3000 và 3001.
+**Cổng 3000 bị ứng dụng khác chiếm?** Chạy `APP_PORT=3001 ./run.sh` (Windows PowerShell: `$env:APP_PORT=3001; .\run.bat`). Realm đã khai báo sẵn redirect cho cả 3000 và 3001.
 
 ### Khắc phục sự cố
 - **Đăng nhập báo lỗi redirect_uri** → đang dùng cổng khác 3000/3001; thêm redirect URI trong Keycloak console (Clients → `fashion-frontend`).
