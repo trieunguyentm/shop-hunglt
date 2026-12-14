@@ -359,7 +359,7 @@ export function ProductsManager() {
             <section className="space-y-4">
               <h3 className="font-bold">Hình ảnh <span className="font-normal text-ink-3">— ảnh đầu tiên là ảnh chính</span></h3>
               <div className="flex gap-2">
-                <Input wrapperClassName="flex-1" type="url" placeholder="Dán URL ảnh (https://...)" value={imageInput} onChange={(e) => setImageInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addImage(); } }} aria-label="URL ảnh" />
+                <Input wrapperClassName="flex-1" type="url" placeholder="Dán URL ảnh (https://...)" value={imageInput} onChange={(e) => setImageInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); addImage(); } }} aria-label="URL ảnh" />
                 <Button variant="outline" leftIcon={<ImagePlus size={16} />} onClick={addImage}>Thêm</Button>
               </div>
               {images.length > 0 && (

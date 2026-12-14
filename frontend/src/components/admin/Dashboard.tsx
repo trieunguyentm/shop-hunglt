@@ -212,7 +212,7 @@ export function Dashboard() {
               </Link>
             ))}
           </div>
-          <p className="mt-4 text-xs text-ink-3">{stats.totalProducts} sản phẩm đang có trong hệ thống.</p>
+          <p className="mt-4 text-xs text-ink-3">{stats.totalProducts} sản phẩm đang bán.</p>
         </Card>
       </div>
     </>

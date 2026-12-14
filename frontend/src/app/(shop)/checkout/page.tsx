@@ -228,7 +228,7 @@ export default function CheckoutPage() {
                   value={promoCode}
                   leftIcon={<Tag size={16} />}
                   onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoError(''); }}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void applyCode(); } }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); void applyCode(); } }}
                   error={promoError || undefined}
                   aria-label="Mã giảm giá"
                 />

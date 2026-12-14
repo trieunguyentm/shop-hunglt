@@ -42,6 +42,13 @@ interface ModalProps {
 export function Modal({ open, onClose, title, description, size = 'md', variant = 'center', footer, children, dismissible = true }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
+  // onClose thường là hàm inline → đổi mỗi lần render. Giữ qua ref để effect bên dưới
+  // CHỈ chạy khi mở/đóng; nếu chạy lại mỗi phím gõ, focus bị giật ra/vào ô nhập và
+  // bộ gõ tiếng Việt (Telex/VNI) mất chữ đang ghép (vd "aa" không thành "â").
+  const onCloseRef = useRef(onClose);
+  const dismissibleRef = useRef(dismissible);
+  onCloseRef.current = onClose;
+  dismissibleRef.current = dismissible;
   useBodyScrollLock(open);
 
   useEffect(() => {
@@ -52,7 +59,8 @@ export function Modal({ open, onClose, title, description, size = 'md', variant 
       (first ?? panelRef.current)?.focus();
     }, 30);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && dismissible) onClose();
+      if (e.isComposing) return; // đang ghép chữ (IME) → phím thuộc về bộ gõ
+      if (e.key === 'Escape' && dismissibleRef.current) onCloseRef.current();
       if (e.key === 'Tab' && panelRef.current) {
         const nodes = panelRef.current.querySelectorAll<HTMLElement>(
           'a[href], button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), textarea, [tabindex]:not([tabindex="-1"])',
@@ -75,7 +83,7 @@ export function Modal({ open, onClose, title, description, size = 'md', variant 
       document.removeEventListener('keydown', onKey);
       lastFocus.current?.focus?.();
     };
-  }, [open, onClose, dismissible]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -84,7 +92,7 @@ export function Modal({ open, onClose, title, description, size = 'md', variant 
   return (
     <Portal>
       <div className={cn('fixed inset-0 z-[70] flex', isDrawer ? 'justify-end' : 'items-end justify-center p-0 sm:items-center sm:p-4')}>
-        <div className="absolute inset-0 animate-fade-in bg-ink/40 backdrop-blur-[2px]" onClick={() => dismissible && onClose()} />
+        <div className="absolute inset-0 animate-fade-in bg-ink/40 backdrop-blur-[2px]" onClick={() => dismissibleRef.current && onCloseRef.current()} />
         <div
           ref={panelRef}
           role="dialog"

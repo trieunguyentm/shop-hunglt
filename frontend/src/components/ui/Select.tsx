@@ -113,6 +113,7 @@ export function Select({
   }
 
   function onListKey(e: React.KeyboardEvent) {
+    if (e.nativeEvent.isComposing) return; // Enter/Esc khi đang gõ dấu thuộc về bộ gõ
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
