@@ -39,3 +39,6 @@ Thumbs.db
 
 # Realm sinh tự động theo APP_URL (run.sh)
 infra/keycloak/realm.local.json
+
+# Claude Code: quyền cục bộ của từng máy (không chia sẻ)
+.claude/settings.local.json
